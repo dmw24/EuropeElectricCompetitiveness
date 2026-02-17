@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Electricity Cost vs Value Added — EU Sector Explorer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-primary: #0a0e1a;
+      --bg-secondary: #111827;
+      --bg-card: rgba(17, 24, 39, 0.8);
+      --bg-glass: rgba(255, 255, 255, 0.04);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-accent: rgba(99, 102, 241, 0.3);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #818cf8;
+      --accent-bright: #a5b4fc;
+      --accent-dim: #4f46e5;
+      --green: #34d399;
+      --green-dim: rgba(52, 211, 153, 0.15);
+      --red: #f87171;
+      --red-dim: rgba(248, 113, 113, 0.15);
+      --amber: #fbbf24;
+      --amber-dim: rgba(251, 191, 36, 0.15);
+      --cyan: #22d3ee;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Background gradient */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(ellipse at 30% 20%, rgba(79, 70, 229, 0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 70% 80%, rgba(34, 211, 238, 0.05) 0%, transparent 50%);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 20px 24px;
+    }
+
+    /* Header */
+    .header {
+      margin-bottom: 20px;
+    }
+
+    .header h1 {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--accent-bright), var(--cyan));
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      max-width: 800px;
+      line-height: 1.6;
+    }
+
+    /* Controls bar */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+      align-items: flex-end;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-group label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+    }
+
+    .control-group select,
+    .control-group input[type="number"] {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s;
+      min-width: 160px;
+    }
+
+    .control-group select:focus,
+    .control-group input:focus {
+      border-color: var(--accent);
+    }
+
+    .control-group select {
+      cursor: pointer;
+      padding-right: 32px;
+    }
+
+    /* Scenario buttons */
+    .scenario-btns {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .scenario-btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .scenario-btn:hover {
+      border-color: var(--accent);
+      color: var(--text-primary);
+    }
+
+    .scenario-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent-bright);
+    }
+
+    .toggle-btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .toggle-btn:hover {
+      border-color: var(--accent);
+      color: var(--text-primary);
+    }
+
+    .toggle-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent-bright);
+    }
+
+    .toggle-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* Price slider area */
+    .price-control {
+      flex: 1;
+      min-width: 280px;
+    }
+
+    .price-display {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .price-value {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--accent-bright);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .price-unit {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .price-change {
+      font-size: 13px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .price-change.up {
+      color: var(--red);
+      background: var(--red-dim);
+    }
+
+    .price-change.down {
+      color: var(--green);
+      background: var(--green-dim);
+    }
+
+    .price-change.neutral {
+      color: var(--text-muted);
+      background: var(--bg-glass);
+    }
+
+    input[type="range"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: linear-gradient(to right, var(--green), var(--amber), var(--red));
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--text-primary);
+      border: 3px solid var(--accent);
+      cursor: grab;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      transition: transform 0.15s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Chart area */
+    .chart-container {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      backdrop-filter: blur(12px);
+      margin-bottom: 20px;
+    }
+
+    .chart-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .chart-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    /* Horizontal bar chart */
+    .bar-chart {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 220px 1fr 100px;
+      align-items: center;
+      gap: 12px;
+      transition: opacity 0.3s;
+    }
+
+    .bar-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bar-track {
+      height: 24px;
+      background: var(--bg-glass);
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.6s cubic-bezier(0.25, 0.8, 0.25, 1), background 0.4s;
+      position: relative;
+      min-width: 2px;
+    }
+
+    .bar-fill-base {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      border-radius: 6px;
+      opacity: 0.3;
+      transition: width 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    .bar-value {
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      transition: color 0.3s;
+    }
+
+    /* Details table */
+    .details-container {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      backdrop-filter: blur(12px);
+      overflow-x: auto;
+    }
+
+    .details-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .details-table th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .details-table th.right,
+    .details-table td.right {
+      text-align: right;
+    }
+
+    .details-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--bg-glass);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .details-table tr:hover td {
+      background: var(--bg-glass);
+      color: var(--text-primary);
+    }
+
+    .details-table td:first-child {
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .badge.high {
+      color: var(--red);
+      background: var(--red-dim);
+    }
+
+    .badge.medium {
+      color: var(--amber);
+      background: var(--amber-dim);
+    }
+
+    .badge.low {
+      color: var(--green);
+      background: var(--green-dim);
+    }
+
+    /* Loading */
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 300px;
+      font-size: 16px;
+      color: var(--text-muted);
+    }
+
+    .loading-spinner {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-right: 12px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .bar-row {
+        grid-template-columns: 140px 1fr 80px;
+      }
+
+      .bar-label {
+        font-size: 11px;
+      }
+
+      .controls {
+        flex-direction: column;
+      }
+
+      .header h1 {
+        font-size: 22px;
+      }
+    }
+
+    /* Methodology note */
+    .methodology {
+      margin-top: 28px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      backdrop-filter: blur(12px);
+    }
+
+    .methodology h3 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+
+    .methodology p,
+    .methodology li {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    .methodology ul {
+      padding-left: 18px;
+      margin-top: 6px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+      overflow-x: auto;
+      padding: 4px;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 10px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      /* clearer default */
+      color: var(--text-muted);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+      flex: 1;
+      /* Distribute space */
+      text-align: center;
+    }
+
+    .tab-btn:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-accent);
+      color: var(--accent-bright);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Explanation Box */
+    .explanation-box {
+      background: rgba(79, 70, 229, 0.1);
+      border: 1px solid var(--border-accent);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-primary);
+    }
+
+    .explanation-title {
+      font-weight: 700;
+      color: var(--accent-bright);
+      margin-bottom: 8px;
+      display: block;
+      font-size: 15px;
+    }
+
+    /* Sensitivity Markers */
+    .sens-line {
+      position: absolute;
+      top: 50%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.5);
+      transform: translateY(-50%);
+      z-index: 2;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    }
+
+    .sens-marker {
+      position: absolute;
+      top: 50%;
+      width: 4px;
+      height: 18px;
+      background: #fff;
+      transform: translateY(-50%);
+      z-index: 3;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(0, 0, 0, 0.2);
+    }
+
+    .sens-marker.low {
+      background: var(--green);
+    }
+
+    .sens-marker.high {
+      background: var(--red);
+    }
+
+    /* Custom Tooltip */
+    #custom-tooltip {
+      position: fixed;
+      background: rgba(17, 24, 39, 0.95);
+      border: 1px solid var(--border-accent);
+      padding: 12px;
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-size: 13px;
+      line-height: 1.5;
+      pointer-events: none;
+      z-index: 1000;
+      display: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+      max-width: 300px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <!-- Header -->
+    <div class="header">
+      <h1>EU Industrial Energy Costs & Competitiveness</h1>
+      <p>Analyze the impact of electricity prices on the competitiveness of EU economic sectors.
+        Explore exposure relative to <strong>Revenue</strong>, test <strong>Price Sensitivity</strong>, and estimate
+        risks to <strong>Profit Margins</strong>.
+        <br><span style="font-size:13px; opacity:0.8;">Data source: Eurostat Physical Energy Flow Accounts (PEFA) and
+          National Accounts (NASA).</span>
+      </p>
+    </div>
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab(1)">1. Revenue</button>
+      <button class="tab-btn" onclick="switchTab(2)">2. Sensitivity</button>
+      <button class="tab-btn" onclick="switchTab(3)">3. Profit Impact</button>
+      <button class="tab-btn" onclick="switchTab(4)">4. Explore</button>
+    </div>
+
+    <!-- Explanation -->
+    <div class="explanation-box" id="explanationBox">
+      <span class="explanation-title">Revenue View</span>
+      Electricity cost is shown as a percentage of Total Output (a proxy for Revenue). This gives a baseline of how much
+      revenue is spent on electricity.
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <div class="control-group" id="ctrl-metric">
+        <label>Metric</label>
+        <div class="toggle-group">
+          <button class="toggle-btn active" id="viewVA" data-value="va" onclick="setMetric('va')">Value Added</button>
+          <button class="toggle-btn" id="viewOutput" data-value="output" onclick="setMetric('output')">Output</button>
+          <button class="toggle-btn" id="viewOS" data-value="os" onclick="setMetric('os')">Op. Surplus</button>
+        </div>
+      </div>
+
+      <!-- Sensitivity Range Config -->
+      <div class="control-group" id="ctrl-sens-config" style="display:none;">
+        <label>Range (±<span id="sensRangeVal">30%</span>)</label>
+        <div style="padding: 0 4px;">
+          <input type="range" id="sensRange" min="10" max="100" step="10" value="30"
+            style="width: 140px; accent-color: var(--accent);">
+        </div>
+      </div>
+      <div style="margin-top: 8px;" id="ctrl-chart-type">
+        <label style="margin-bottom: 4px; display: block;">Chart Type</label>
+        <div class="scenario-btns">
+          <button class="scenario-btn active" id="typeBar" onclick="setChartType('bar')">Bar Chart</button>
+          <button class="scenario-btn" id="typeScatter" onclick="setChartType('scatter')">Scatter Plot</button>
+        </div>
+      </div>
+      <div id="os-config" class="scenario-btns" style="margin-top:8px; display:block;">
+        <span style="font-size:11px; color:var(--text-muted); margin-right:6px; font-weight:600;">OS TYPE:</span>
+        <button class="scenario-btn active" id="osNet" onclick="setOsType('net')">Net</button>
+        <button class="scenario-btn" id="osGross" onclick="setOsType('gross')">Gross</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="control-group" id="ctrl-country">
+      <label>Country / Region</label>
+      <select id="countrySelect"></select>
+    </div>
+    <div class="control-group" id="ctrl-year">
+      <label>Year</label>
+      <select id="yearSelect"></select>
+    </div>
+
+    <div class="control-group price-control" id="ctrl-scenario">
+      <label style="margin-bottom:4px;display:block;">Scenario Adjustment</label>
+      <div class="scenario-btns">
+        <button class="scenario-btn" data-pct="-30" onclick="applyScenario(-30)">−30%</button>
+        <button class="scenario-btn" data-pct="-15" onclick="applyScenario(-15)">−15%</button>
+        <button class="scenario-btn active" data-pct="0" onclick="applyScenario(0)">Base</button>
+        <button class="scenario-btn" data-pct="15" onclick="applyScenario(15)">+15%</button>
+        <button class="scenario-btn" data-pct="30" onclick="applyScenario(30)">+30%</button>
+      </div>
+      <div style="font-size:11px; color:var(--text-muted); margin-top:8px;">
+        * Base prices vary by sector & country based on Eurostat data.
+      </div>
+    </div>
+  </div>
+
+  <!-- Bar chart -->
+  <div class="chart-container">
+    <div class="chart-title" id="chartTitle">Electricity Cost as % of Gross Value Added by Sector</div>
+    <div class="chart-subtitle" id="chartSubtitle">Loading...</div>
+    <div id="barChart" class="bar-chart">
+      <div class="loading">
+        <div class="loading-spinner"></div>Loading data...
+      </div>
+    </div>
+    <div id="scatterContainer" style="display:none; height: 500px; width: 100%;">
+      <canvas id="scatterChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Details table -->
+  <div class="details-container">
+    <div class="chart-title" style="margin-bottom: 16px;">Detailed Breakdown</div>
+    <table class="details-table">
+      <thead>
+        <tr>
+          <th>Sector</th>
+          <th style="font-size:11px; color:var(--text-muted); font-weight:600;">Year</th>
+          <th class="right">Price (Base)</th>
+          <th class="right">Electricity (TWh)</th>
+          <th class="right">Elec Cost (B€)</th>
+          <th class="right">Denominator (B€)</th>
+          <th class="right">% of VA (Base)</th>
+          <th class="right">% of VA (Scenario)</th>
+          <th class="right">Δ pp</th>
+          <th class="right">Severity</th>
+        </tr>
+      </thead>
+      <tbody id="detailsBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Methodology -->
+  <div class="methodology">
+    <h3>Methodology & Assumptions</h3>
+    <p>This tool estimates the electricity cost burden on each economic sector by combining two Eurostat datasets:</p>
+    <ul>
+      <li><strong>Electricity consumption</strong>: ENV_AC_PEFASU (Physical Energy Flow Accounts), "Electrical energy"
+        product, in Terajoules (TJ). Converted to MWh using 1 TJ = 277.778 MWh.</li>
+      <li><strong>Gross Value Added</strong>: NAMA_10_A10, current prices in million EUR.</li>
+      <li><strong>Electricity price</strong>: By default uses real annual average prices (Excluding VAT) from Eurostat
+        NRG_PC_205, mapped to sectors by consumption band (e.g., Band IF for Manufacturing, Band IC for Services).
+        "Base" scenario uses these real prices.</li>
+      <li><strong>Sector mapping</strong>: Detailed NACE sectors from FEC are aggregated to match the A10
+        classification used for value added (11 sectors). Industry prices are mapped to larger consumption bands than
+        Services.</li>
+      <li><strong>Industry (excl. construction)</strong> is shown with Manufacturing subtracted to avoid
+        double-counting — it represents Mining, Utilities, and Water supply.</li>
+    </ul>
+  </div>
+  </div>
+
+  <script>
+    // ─── Constants ───
+    const TJ_TO_MWH = 277.778;
+
+
+    // ─── State ───
+    let DATA = null;
+    let currentCountry = '';
+    let currentYear = 'Latest';
+    let scenarioPct = 0; // -30 to +30
+    let currentView = 'output'; // 'va', 'output', 'os', 'margin_impact'
+    let osType = 'net'; // 'net', 'gross'
+    let currentChartType = 'bar'; // 'bar', 'scatter'
+    let scatterChartInstance = null;
+    let currentTab = 1;
+
+    // ─── Tab Config ───
+    const TAB_CONFIG = {
+      1: {
+        view: 'output',
+        scenario: 0,
+        show: ['ctrl-country', 'ctrl-year'],
+        hide: ['ctrl-metric', 'ctrl-scenario', 'ctrl-os-config', 'ctrl-sens-config'], // os-config handled by logic
+        title: "Revenue View",
+        text: "This view shows electricity cost as a percentage of <strong>Total Output</strong>. Total Output is a close proxy for Revenue. This gives you a baseline: how much of the sector's top-line revenue is spent on electricity? <br><em>Note: Scenario is locked to Base (0%) in this view.</em>"
+      },
+      2: {
+        view: 'sensitivity',
+        scenario: 0,
+        show: ['ctrl-country', 'ctrl-year', 'ctrl-sens-config'],
+        hide: ['ctrl-metric', 'ctrl-scenario'],
+        title: "Price Sensitivity Range",
+        text: "This view shows how <strong>Variable Electricity Cost</strong> changes under ±30% price scenarios. <br>Middle Bar = Base Cost. <br>Green | = Low Cost (-30% Price). <br>Red | = High Cost (+30% Price)."
+      },
+      3: {
+        view: 'margin_sensitivity',
+        scenario: 0,
+        show: ['ctrl-country', 'ctrl-year', 'ctrl-sens-config'],
+        hide: ['ctrl-metric', 'ctrl-scenario'],
+        forceOsConfig: true,
+        title: "Profit Risk Range",
+        text: "This view shows the <strong>Operating Surplus Margin Range</strong> based on price sensitivity. <br>Bar = Base Margin. <br>Green | = High Margin (at -30% Price). <br>Red | = Low Margin (at +30% Price)."
+      },
+      4: {
+        view: 'va', // Default, but user can change
+        scenario: 0,
+        show: ['ctrl-country', 'ctrl-year', 'ctrl-scenario', 'ctrl-metric', 'ctrl-chart-type'],
+        hide: [],
+        title: "Explore Mode",
+        text: "Full control. Explore all metrics, scenarios, and chart types."
+      }
+    };
+
+    // ─── Load data ───
+    async function loadData() {
+      const resp = await fetch('data_processed.json');
+      DATA = await resp.json();
+      initControls();
+      initControls();
+      // Init with Tab 1
+      switchTab(1);
+    }
+
+    // ─── Init controls ───
+    function initControls() {
+      const countrySelect = document.getElementById('countrySelect');
+      const yearSelect = document.getElementById('yearSelect');
+
+      // Sort countries — EU27 first, then alphabetical
+      const countries = Object.keys(DATA.data).sort((a, b) => {
+        if (a.startsWith('European')) return -1;
+        if (b.startsWith('European')) return 1;
+        return a.localeCompare(b);
+      });
+
+      countries.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c.startsWith('European') ? 'EU-27' : c;
+        countrySelect.appendChild(opt);
+      });
+
+      currentCountry = countries[0];
+      populateYears();
+
+      countrySelect.addEventListener('change', () => {
+        currentCountry = countrySelect.value;
+        populateYears();
+        update();
+      });
+
+      yearSelect.addEventListener('change', () => {
+        currentYear = yearSelect.value;
+        update();
+      });
+
+      // OS Type buttons
+      document.getElementById('osNet').addEventListener('click', () => setOsType('net'));
+      document.getElementById('osGross').addEventListener('click', () => setOsType('gross'));
+
+      // Sens Range Listener
+      const rangeInput = document.getElementById('sensRange');
+      rangeInput.addEventListener('input', (e) => {
+        document.getElementById('sensRangeVal').textContent = e.target.value + '%';
+        update();
+      });
+    }
+
+    function populateYears() {
+      const yearSelect = document.getElementById('yearSelect');
+      yearSelect.innerHTML = '';
+
+      const countryData = DATA.data[currentCountry];
+      if (!countryData) return;
+
+      // Get all available years
+      const years = Object.keys(countryData).sort().reverse();
+
+      // Add "Latest" option
+      const optLatest = document.createElement('option');
+      optLatest.value = 'Latest';
+      optLatest.textContent = 'Latest (Mixed)';
+      yearSelect.appendChild(optLatest);
+
+      years.forEach(y => {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = y;
+        yearSelect.appendChild(opt);
+      });
+
+      // Default to Latest if currentYear is not in list
+      if (currentYear !== 'Latest' && !years.includes(currentYear)) {
+        currentYear = 'Latest';
+      }
+      yearSelect.value = currentYear;
+    }
+
+
+
+    function applyScenario(pct) {
+      scenarioPct = pct;
+      document.querySelectorAll('.scenario-btns:last-of-type .scenario-btn, .control-group.price-control .scenario-btn').forEach(b => {
+        if (b.dataset.pct) {
+          b.classList.toggle('active', parseInt(b.dataset.pct) === pct);
+        }
+      });
+      // Also mark scenario buttons specifically
+      document.querySelectorAll('[data-pct]').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.pct) === pct);
+      });
+      update();
+    }
+
+    function setMetric(metric) {
+      currentView = metric;
+      document.getElementById('viewVA').classList.toggle('active', metric === 'va');
+      document.getElementById('viewOutput').classList.toggle('active', metric === 'output');
+      document.getElementById('viewOS').classList.toggle('active', metric === 'os');
+
+      document.getElementById('os-config').style.display = (metric === 'os' || currentView === 'margin_impact') ? 'block' : 'none';
+
+      update();
+    }
+
+    function setView(view) {
+      currentView = view;
+      document.getElementById('viewVA').classList.toggle('active', view === 'va');
+      document.getElementById('viewOutput').classList.toggle('active', view === 'output');
+      document.getElementById('viewOS').classList.toggle('active', view === 'os');
+
+      document.getElementById('os-config').style.display = (view === 'os' || view === 'margin_impact') ? 'block' : 'none';
+
+      update();
+    }
+
+    function setOsType(type) {
+      osType = type;
+      document.getElementById('osNet').classList.toggle('active', type === 'net');
+      document.getElementById('osGross').classList.toggle('active', type === 'gross');
+      update();
+    }
+
+    function setChartType(type) {
+      currentChartType = type;
+      document.getElementById('typeBar').classList.toggle('active', type === 'bar');
+      document.getElementById('typeScatter').classList.toggle('active', type === 'scatter');
+
+      document.getElementById('barChart').style.display = type === 'bar' ? 'flex' : 'none';
+      document.getElementById('scatterContainer').style.display = type === 'scatter' ? 'block' : 'none';
+
+      update();
+    }
+
+    function switchTab(tabId) {
+      currentTab = tabId;
+      const config = TAB_CONFIG[tabId];
+
+      // Update Tab UI
+      document.querySelectorAll('.tab-btn').forEach((b, i) => {
+        b.classList.toggle('active', (i + 1) === tabId);
+      });
+
+      // Update Explanation
+      const expBox = document.getElementById('explanationBox');
+      expBox.innerHTML = `<span class="explanation-title">${config.title}</span>${config.text}`;
+
+      // Visibility
+      // Show/Hide controls based on TAB_CONFIG
+      const allCtrls = ['ctrl-country', 'ctrl-year', 'ctrl-scenario', 'ctrl-metric', 'ctrl-os-config', 'ctrl-chart-type', 'ctrl-sens-config'];
+      allCtrls.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+
+      // Show configured
+      if (config.show) {
+        config.show.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = 'block'; // or flex depending on CSS, but block works for container
+        });
+      }
+
+      // Specific Logic
+      if (config.view) {
+        currentView = config.view;
+        // Update buttons visually
+        document.querySelectorAll('#ctrl-metric .scenario-btn').forEach(b => b.classList.remove('active'));
+        if (config.view === 'va') document.getElementById('viewVA').classList.add('active');
+        if (config.view === 'output') document.getElementById('viewOutput').classList.add('active');
+        if (config.view === 'os') document.getElementById('viewOS').classList.add('active');
+      }
+
+      if (config.scenario !== undefined && tabId !== 4) { // Don't reset scenario in explore mode (Tab 4) if not needed
+        applyScenario(config.scenario);
+      }
+
+      // OS Config visibility check
+      const showOs = config.view === 'os' || config.view === 'margin_impact' || config.forceOsConfig || config.view === 'margin_sensitivity';
+      document.getElementById('os-config').style.display = showOs ? 'block' : 'none';
+
+      update();
+    }
+
+    // ─── Main update ───
+    function update() {
+      if (!DATA || !currentCountry) return;
+
+      const countryData = DATA.data[currentCountry];
+      if (!countryData) {
+        document.getElementById('barChart').innerHTML = '<div class="loading">No data available for this selection.</div>';
+        return;
+      }
+
+      // Get all available years for this country, sorted descending (latest first)
+      const years = Object.keys(countryData).sort().reverse();
+
+      // Get the total sector name from metadata
+      const TOTAL_SECTOR_NAME = (DATA.metadata && DATA.metadata.total_sector_name) || 'Total - all NACE activities';
+
+      // Get Sensitivity Range %
+      const sensPctVal = parseInt(document.getElementById('sensRange').value, 10) || 30;
+      const sensFactor = sensPctVal / 100;
+
+      // Prepare sector data: find latest year with data for each sector
+      const sectors = DATA.sectors
+        .filter(s => s !== TOTAL_SECTOR_NAME)
+        .map(s => {
+          // Find latest year with valid elec_tj
+          let sectorData = null;
+          let year = null;
+
+          for (const y of years) {
+            // IF specific year selected, skip others
+            if (currentYear !== 'Latest' && y !== currentYear) continue;
+
+            if (countryData[y] && countryData[y][s] && countryData[y][s].elec_tj > 0) {
+              sectorData = countryData[y][s];
+              year = y;
+              break;
+            }
+          }
+
+          if (!sectorData) return null; // No data for this sector in any year
+
+          const d = sectorData;
+          let basePrice = 0;
+          let effectivePrice = 0;
+
+          // Determine base price
+          basePrice = d.price_eur_mwh || 150;
+          effectivePrice = basePrice * (1 + scenarioPct / 100);
+
+          const elecMWh = d.elec_tj * TJ_TO_MWH;
+          const elecTWh = elecMWh / 1e6;
+          const costMEur = elecMWh * effectivePrice / 1e6;
+          const costBaseMEur = elecMWh * basePrice / 1e6;
+
+          // Denominator depends on current view
+          let denomMEur = 0;
+          let marginBase = 0;
+          let marginScenario = 0;
+
+          const osVal = osType === 'gross' ? (d.os_gross_meur || 0) : (d.os_net_meur || 0);
+
+          if (currentView === 'output' || currentView === 'margin_impact' || currentView === 'margin_sensitivity') {
+            denomMEur = d.output_meur || 0;
+          } else if (currentView === 'os') {
+            denomMEur = osVal;
+          } else {
+            denomMEur = d.va_meur || 0;
+          }
+
+          // Special logic for Margin Impact
+          // Margin = OS / Output
+          // Scenario OS = OS - (ScenarioCost - BaseCost)
+          if (currentView === 'margin_impact') {
+            const deltaCostMEur = costMEur - costBaseMEur; // Positive if cost increases
+            const scenarioOs = osVal - deltaCostMEur;
+
+            marginBase = d.output_meur > 0 ? (osVal / d.output_meur * 100) : 0;
+            marginScenario = d.output_meur > 0 ? (scenarioOs / d.output_meur * 100) : 0;
+          }
+
+          // pct is null if denominator is missing/zero
+          let pct = null;
+          let pctBase = null;
+          let pctLow = null;
+          let pctHigh = null;
+
+          // Calculate electricity cost % for sorting (used across all views)
+          const elecCostPctBase = d.output_meur > 0 ? ((costBaseMEur) / d.output_meur * 100) : null;
+
+          if (currentView === 'margin_impact') {
+            pct = marginScenario; // The main bar
+            pctBase = marginBase; // The background "reference" bar
+          } else if (currentView === 'margin_sensitivity') {
+            // Sensitivity logic for Margin:
+            // Calc Margin at -X% price (Low Cost -> High Margin)
+            // Calc Margin at +X% price (High Cost -> Low Margin)
+
+            const marginMinusX = d.output_meur > 0 ? ((osVal - (costBaseMEur * -sensFactor)) / d.output_meur * 100) : 0;
+            const marginPlusX = d.output_meur > 0 ? ((osVal - (costBaseMEur * sensFactor)) / d.output_meur * 100) : 0;
+
+            pctBase = d.output_meur > 0 ? (osVal / d.output_meur * 100) : 0; // Base margin
+            pct = pctBase; // Correctly set main pct to Base for consistency
+
+            // Range
+            pctHigh = marginMinusX; // Numerically higher (better margin at -X% price)
+            pctLow = marginPlusX; // Numerically lower (worse margin at +X% price)
+
+          } else if (currentView === 'sensitivity') {
+            // Sensitivity View:
+            // Main Bar = Base
+            // Low = Base * (1 - sensFactor)
+            // High = Base * (1 + sensFactor)
+            // Denom is Output
+            denomMEur = d.output_meur || 0;
+            pct = elecCostPctBase;
+            // We want visuals for +/- X%
+            if (pct !== null) {
+              pctLow = pct * (1 - sensFactor);
+              pctHigh = pct * (1 + sensFactor);
+              pctBase = pct;
+            }
+          } else {
+            pct = denomMEur > 0 ? (costMEur / denomMEur * 100) : null;
+            pctBase = denomMEur > 0 ? (costBaseMEur / denomMEur * 100) : null;
+          }
+
+          const deltaPP = (pct !== null && pctBase !== null) ? pct - pctBase : null;
+
+          return {
+            name: s,
+            year,
+            elecTWh,
+            basePrice,
+            effectivePrice,
+            costBEur: costMEur / 1000,
+            costBaseBEur: costBaseMEur / 1000,
+            vaBEur: d.va_meur / 1000,
+            outputBEur: (d.output_meur || 0) / 1000,
+            osBEur: osVal / 1000,
+            denomBEur: denomMEur / 1000,
+            pct,
+            pctBase,
+            pctLow, // New
+            pctHigh, // New
+            deltaPP,
+            elecCostPctBase, // For consistent sorting between Step 2 and Step 3
+          };
+        })
+        .filter(s => s !== null) // Remove sectors with no data
+        .sort((a, b) => {
+          // For both sensitivity and margin_sensitivity: Sort by electricity cost % of output
+          // This ensures Step 2 and Step 3 have the same ordering
+          if (currentView === 'sensitivity' || currentView === 'margin_sensitivity') {
+            // Use elecCostPctBase for consistent ordering between Step 2 and Step 3
+            const valA = a.elecCostPctBase !== null ? a.elecCostPctBase : -9999;
+            const valB = b.elecCostPctBase !== null ? b.elecCostPctBase : -9999;
+
+            if (valA === -9999 && valB === -9999) return b.costBEur - a.costBEur;
+            if (valA === -9999) return 1;
+            if (valB === -9999) return -1;
+            return valB - valA; // Descending order (highest electricity cost % first)
+          }
+
+          // Default sort by pct descending; N/A at the bottom
+          if (a.pct === null && b.pct === null) return b.costBEur - a.costBEur;
+          if (a.pct === null) return 1;
+          if (b.pct === null) return -1;
+          return b.pct - a.pct;
+        });
+
+      // Calculate totals by summing up the latest sector data
+      let totalCost = sectors.reduce((acc, s) => acc + s.costBEur, 0);
+      let totalCostBase = sectors.reduce((acc, s) => acc + s.costBaseBEur, 0);
+      let totalDenom = sectors.reduce((acc, s) => acc + s.denomBEur, 0);
+
+      const avgPct = totalDenom > 0 ? (totalCost / totalDenom * 100) : 0;
+      const avgPctBase = totalDenom > 0 ? (totalCostBase / totalDenom * 100) : 0;
+      // Top sector = first with valid pct
+      const topSector = sectors.find(s => s.pct !== null);
+
+      const countryLabel = currentCountry.startsWith('European') ? 'EU-27' : currentCountry;
+      let denomLabel = 'Value Added';
+      if (currentView === 'output') denomLabel = 'Total Output';
+      if (currentView === 'os') denomLabel = (osType === 'gross' ? 'Gross' : 'Net') + ' Operating Surplus';
+      if (currentView === 'margin_impact') denomLabel = 'Total Output (Margin View)';
+      if (currentView === 'margin_sensitivity') denomLabel = 'Total Output (Margin View)';
+
+
+      // Chart subtitle
+      let subText = `${countryLabel} • ${currentYear === 'Latest' ? 'Latest Available Data' : currentYear} • % of ${denomLabel} • Real Data ${scenarioPct > 0 ? '+' : ''}${scenarioPct}% Scenario`;
+      if (currentView === 'margin_impact') {
+        subText = `${countryLabel} • ${currentYear} • Operating Surplus Margin • Scenario: ${scenarioPct > 0 ? '+' : ''}${scenarioPct}% Price`;
+      } else if (currentView === 'margin_sensitivity') {
+        subText = `${countryLabel} • ${currentYear} • Operating Surplus Margin • Risk Range ±${sensPctVal}% Price`;
+      }
+      document.getElementById('chartSubtitle').textContent = subText;
+
+      // Update Chart Title Dynamic
+      let titleText = `Electricity Cost as % of ${denomLabel}`;
+      if (currentView === 'margin_impact') {
+        titleText = `Operating Surplus Margin (%) (Base vs ${scenarioPct}% Price Scenario)`;
+      } else if (currentView === 'margin_sensitivity') {
+        titleText = `Operating Surplus Margin (%) Range (Base, -${sensPctVal}% & +${sensPctVal}% Price Scenarios)`;
+      } else if (currentView === 'sensitivity') {
+        titleText = `Electricity Cost (% of Output) Range (Base, -${sensPctVal}% & +${sensPctVal}% Price Scenarios)`;
+      }
+      document.getElementById('chartTitle').textContent = titleText;
+
+      // Calculate maxPct to include High range if in sensitivity view
+      let maxValForScale = 0;
+      if (currentView === 'sensitivity' || currentView === 'margin_sensitivity') {
+        const highs = sectors.map(s => s.pctHigh).filter(p => p !== null);
+        maxValForScale = highs.length > 0 ? Math.max(...highs, 1) : 1;
+      } else {
+        const validPcts = sectors.map(s => s.pct).filter(p => p !== null);
+        maxValForScale = validPcts.length > 0 ? Math.max(...validPcts, 1) : 1;
+      }
+
+      // Bar chart
+      if (currentChartType === 'bar') {
+        renderBarChart(sectors, maxValForScale, sensPctVal);
+      } else {
+        renderScatterPlot(sectors, denomLabel);
+      }
+    }
+
+    function renderScatterPlot(sectors, denomLabel) {
+      const sortedSectors = [...sectors].sort((a, b) => b.denomBEur - a.denomBEur); // Sort for legend order if needed, or by size
+
+      // Prepare data for Chart.js
+      // X: Denominator (Value Added / Output / OS) in B€
+      // Y: Electricity Cost %
+      // R: Maybe Bubble size? Let's just do Scatter first.
+
+      const dataPoints = sortedSectors
+        .filter(s => s.pct !== null && s.denomBEur !== null)
+        .map(s => ({
+          x: s.denomBEur,
+          y: s.pct,
+          name: s.name,
+          year: s.year
+        }));
+
+      const ctx = document.getElementById('scatterChart').getContext('2d');
+
+      if (scatterChartInstance) {
+        scatterChartInstance.destroy();
+      }
+
+      // Color palette
+      const colors = [
+        '#34d399', '#22d3ee', '#818cf8', '#a5b4fc', '#f472b6', '#fbbf24', '#f87171'
+      ];
+
+      scatterChartInstance = new Chart(ctx, {
+        type: 'scatter',
+        data: {
+          datasets: [{
+            label: 'Sectors',
+            data: dataPoints,
+            backgroundColor: dataPoints.map((d, i) => colors[i % colors.length]),
+            borderColor: 'rgba(255,255,255,0.8)',
+            borderWidth: 1,
+            pointRadius: 6,
+            pointHoverRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false // Hide legend as it's one dataset (or maybe we color by something else later)
+            },
+            tooltip: {
+              callbacks: {
+                label: function (context) {
+                  const pt = context.raw;
+                  return `${truncateName(pt.name, 30)}: X=€${pt.x.toFixed(1)}B, Y=${pt.y.toFixed(2)}%`;
+                }
+              },
+              backgroundColor: 'rgba(17, 24, 39, 0.9)',
+              titleColor: '#f1f5f9',
+              bodyColor: '#cbd5e1',
+              borderColor: 'rgba(255, 255, 255, 0.1)',
+              borderWidth: 1
+            }
+          },
+          scales: {
+            x: {
+              type: 'linear', // or 'logarithmic'
+              position: 'bottom',
+              title: {
+                display: true,
+                text: `${denomLabel} (B€)`,
+                color: '#94a3b8'
+              },
+              grid: {
+                color: 'rgba(255, 255, 255, 0.05)'
+              },
+              ticks: {
+                color: '#94a3b8'
+              }
+            },
+            y: {
+              title: {
+                display: true,
+                text: 'Electricity Cost %',
+                color: '#94a3b8'
+              },
+              grid: {
+                color: 'rgba(255, 255, 255, 0.05)'
+              },
+              ticks: {
+                color: '#94a3b8',
+                callback: function (value) {
+                  return value + '%';
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderBarChart(sectors, maxPctOverride, sensPctVal) {
+      const validPcts = sectors.map(s => s.pct).filter(p => p !== null);
+      const maxPct = maxPctOverride || (validPcts.length > 0 ? Math.max(...validPcts, 1) : 1);
+      const barChart = document.getElementById('barChart');
+      barChart.innerHTML = sectors.map(s => {
+        const hasPct = s.pct !== null;
+        let widthPct = hasPct ? Math.min(s.pct / maxPct * 100, 100) : 0;
+        let widthBase = hasPct ? Math.min(s.pctBase / maxPct * 100, 100) : 0;
+
+        // Sensitivity Visuals
+        let sensitivityHtml = '';
+        let rowTooltip = `${s.name}\nBase: ${hasPct ? s.pct.toFixed(1) + '%' : 'N/A'}`; // Default tooltip
+
+        if ((currentView === 'sensitivity' || currentView === 'margin_sensitivity') && hasPct && s.pctLow !== null && s.pctHigh !== null) {
+          const leftLow = (s.pctLow / maxPct * 100);
+          const leftHigh = (s.pctHigh / maxPct * 100);
+          const widthRange = Math.abs(leftHigh - leftLow);
+          const leftStart = Math.min(leftLow, leftHigh);
+
+          // Marker Colors
+          // Sensitivity (Cost): Low Val = Green (-X%), High Val = Red (+X%)
+          // Profit (Margin): Low Val = Red (+X%), High Val = Green (-X%)
+
+          let colorLow = 'var(--green)';
+          let colorHigh = 'var(--red)';
+          let labelLow = `-${sensPctVal}% Price`;
+          let labelHigh = `+${sensPctVal}% Price`;
+
+          if (currentView === 'margin_sensitivity') {
+            colorLow = 'var(--red)'; // Low Margin is bad (High Price)
+            colorHigh = 'var(--green)'; // High Margin is good (Low Price)
+
+            // In Profit view:
+            // s.pctLow is the NUMERICALLY LOWER margin (bad), which comes from +X% price
+            // s.pctHigh is the NUMERICALLY HIGHER margin (good), which comes from -X% price
+
+            labelLow = `+${sensPctVal}% Price`; // Red/Low Margin
+            labelHigh = `-${sensPctVal}% Price`; // Green/High Margin
+          } else {
+            // Cost View
+            // s.pctLow is numeric low cost -> Green -> -X% Price
+            // s.pctHigh is numeric high cost -> Red -> +X% Price
+            labelLow = `-${sensPctVal}% Price`;
+            labelHigh = `+${sensPctVal}% Price`;
+          }
+
+          // Detailed Tooltip
+          rowTooltip = `${s.name}\nBase: ${s.pct.toFixed(1)}%\n${labelHigh} (Good/Green): ${currentView === 'margin_sensitivity' ? s.pctHigh.toFixed(1) : s.pctLow.toFixed(1)}%\n${labelLow} (Bad/Red): ${currentView === 'margin_sensitivity' ? s.pctLow.toFixed(1) : s.pctHigh.toFixed(1)}%`;
+
+          if (currentView === 'margin_sensitivity') {
+            rowTooltip = `${s.name}\nBase: ${s.pct.toFixed(1)}%\nHigh Margin (-${sensPctVal}% Price): ${s.pctHigh.toFixed(1)}%\nLow Margin (+${sensPctVal}% Price): ${s.pctLow.toFixed(1)}%`;
+          } else {
+            rowTooltip = `${s.name}\nBase: ${s.pct.toFixed(1)}%\nHigh Cost (+${sensPctVal}% Price): ${s.pctHigh.toFixed(1)}%\nLow Cost (-${sensPctVal}% Price): ${s.pctLow.toFixed(1)}%`;
+          }
+
+
+          sensitivityHtml += `<div class="sens-marker" style="left:${leftLow}%; background:${colorLow};"></div>`;
+          sensitivityHtml += `<div class="sens-marker" style="left:${leftHigh}%; background:${colorHigh};"></div>`;
+          // Line
+          sensitivityHtml += `<div class="sens-line" style="left:${leftStart}%; width:${widthRange}%;"></div>`;
+
+          // Adjust bar to be just the base
+          widthPct = Math.min(s.pctBase / maxPct * 100, 100); // Base
+          widthBase = 0; // No background bar needed
+        }
+
+        let color = hasPct ? getBarColor(s.pct) : 'var(--text-muted)';
+        if (currentView === 'margin_impact' || currentView === 'margin_sensitivity') {
+          color = getMarginColor(s.pct);
+        }
+
+        const baseColor = 'rgba(148,163,184,0.3)';
+        const pctLabel = hasPct ? s.pct.toFixed(1) + '%' : 'N/A';
+        return `
+      <div class="bar-row" data-tooltip="${rowTooltip}">
+        <div class="bar-label" title="${s.name}">${truncateName(s.name, 40)}</div>
+        <div class="bar-track">
+          ${hasPct && currentView !== 'sensitivity' ? `<div class="bar-fill-base" style="width:${widthBase}%;background:${baseColor}"></div>` : ''}
+          <div class="bar-fill" style="width:${widthPct}%;background:${color}"></div>
+          ${sensitivityHtml}
+        </div>
+        <div class="bar-value">
+            <span style="color:${color}">${pctLabel}</span>
+            <span style="font-size: 11px; color: var(--text-muted); margin-left: 6px;">${s.year}</span>
+        </div>
+      </div>
+    `;
+      }).join('');
+
+      // Details table
+      const detailsBody = document.getElementById('detailsBody');
+      detailsBody.innerHTML = sectors.map(s => {
+        const hasPct = s.pct !== null;
+        const severity = hasPct ? (s.pct > 5 ? 'high' : s.pct > 2 ? 'medium' : 'low') : 'na';
+        const severityLabel = hasPct ? (s.pct > 5 ? 'High' : s.pct > 2 ? 'Medium' : 'Low') : 'N/A';
+        return `
+      <tr>
+        <td title="${s.name}">${truncateName(s.name, 45)}</td>
+        <td style="color:var(--text-secondary); font-size:12px;">${s.year}</td>
+        <td class="right" style="color:var(--text-muted)">€${s.basePrice.toFixed(1)}</td>
+        <td class="right">${s.elecTWh.toFixed(1)}</td>
+        <td class="right">${s.costBEur.toFixed(1)}</td>
+        <td class="right">${s.denomBEur > 0 ? s.denomBEur.toFixed(0) : '—'}</td>
+        <td class="right" style="color:var(--text-muted)">${hasPct ? s.pctBase.toFixed(2) + '%' : '—'}</td>
+        <td class="right" style="font-weight:600;color:${hasPct ? getBarColor(s.pct) : ''}">${hasPct ? s.pct.toFixed(2) + '%' : '—'}</td>
+        <td class="right" style="color:${s.deltaPP !== null ? (s.deltaPP > 0 ? 'var(--red)' : s.deltaPP < 0 ? 'var(--green)' : 'var(--text-muted)') : ''}">
+          ${s.deltaPP !== null ? (s.deltaPP > 0 ? '+' : '') + s.deltaPP.toFixed(2) : '—'}
+        </td>
+        <td class="right"><span class="badge ${severity}">${severityLabel}</span></td>
+      </tr>
+    `;
+      }).join('');
+    }
+
+    function getBarColor(pct) {
+      if (pct > 8) return '#ef4444';
+      if (pct > 5) return '#f97316';
+      if (pct > 3) return '#eab308';
+      if (pct > 1.5) return '#818cf8';
+      return '#34d399';
+    }
+
+    function getMarginColor(pct) {
+      // Higher margin = better = Green.
+      // Lower margin = worse = Red.
+      if (pct < 0) return '#ef4444'; // Loss making
+      if (pct < 5) return '#f97316'; // Slim margin
+      if (pct < 10) return '#eab308';
+      if (pct < 20) return '#22d3ee';
+      return '#34d399'; // Healthy margin
+    }
+
+    function truncateName(str, n) {
+      return (str.length > n) ? str.substr(0, n - 1) + '…' : str;
+    }
+
+    // ─── Tooltip Logic ───
+    const tooltip = document.createElement('div');
+    tooltip.id = 'custom-tooltip';
+    document.body.appendChild(tooltip);
+
+    document.addEventListener('mousemove', (e) => {
+      if (tooltip.style.display === 'block') {
+        // Keep tooltip near mouse but not under it
+        const x = e.clientX + 16;
+        const y = e.clientY + 16;
+
+        // Boundary checks can be added here if needed
+        tooltip.style.left = x + 'px';
+        tooltip.style.top = y + 'px';
+      }
+    });
+
+    document.getElementById('barChart').addEventListener('mouseover', (e) => {
+      const row = e.target.closest('.bar-row');
+      if (row && row.dataset.tooltip) {
+        tooltip.innerHTML = row.dataset.tooltip.replace(/\n/g, '<br>');
+        tooltip.style.display = 'block';
+      }
+    });
+
+    document.getElementById('barChart').addEventListener('mouseout', (e) => {
+      const row = e.target.closest('.bar-row');
+      if (row) {
+        tooltip.style.display = 'none';
+      }
+    });
+
+
+    // ─── Init ───
+    loadData();
+  </script>
+</body>
+
+</html>
