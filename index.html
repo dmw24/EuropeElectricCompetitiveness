@@ -747,19 +747,23 @@
   <!-- Methodology -->
   <div class="methodology">
     <h3>Methodology & Assumptions</h3>
-    <p>This tool estimates the electricity cost burden on each economic sector by combining two Eurostat datasets:</p>
+    <p>This tool estimates electricity cost burden by combining Eurostat energy, macro, and price datasets with a
+      hybrid granular fallback approach:</p>
     <ul>
-      <li><strong>Electricity consumption</strong>: ENV_AC_PEFASU (Physical Energy Flow Accounts), "Electrical energy"
-        product, in Terajoules (TJ). Converted to MWh using 1 TJ = 277.778 MWh.</li>
-      <li><strong>Gross Value Added</strong>: NAMA_10_A10, current prices in million EUR.</li>
-      <li><strong>Electricity price</strong>: By default uses real annual average prices (Excluding VAT) from Eurostat
-        NRG_PC_205, mapped to sectors by consumption band (e.g., Band IF for Manufacturing, Band IC for Services).
-        "Base" scenario uses these real prices.</li>
-      <li><strong>Sector mapping</strong>: Detailed NACE sectors from FEC are aggregated to match the A10
-        classification used for value added (11 sectors). Industry prices are mapped to larger consumption bands than
-        Services.</li>
-      <li><strong>Industry (excl. construction)</strong> is shown with Manufacturing subtracted to avoid
-        double-counting — it represents Mining, Utilities, and Water supply.</li>
+      <li><strong>Electricity consumption</strong>: ENV_AC_PEFASU ("Electrical energy", TJ) for A64 sectors, plus
+        granular industry electricity from NRG_BAL_C for energy-intensive manufacturing splits. Conversion uses
+        1 TJ = 277.778 MWh.</li>
+      <li><strong>Hybrid sector construction</strong>: For replacement groups (for example basic metals), granular
+        sectors are used when granular electricity exists for that country-year; otherwise parent A64 sectors are
+        used as explicit fallback. Parent and granular rows are never shown simultaneously for the same group-year.</li>
+      <li><strong>Economic denominators</strong>: Value added, output, and operating surplus come from NAMA_10_A64.
+        Granular denominators are sourced from SBS where available and otherwise imputed from bounded, group-normalized
+        parent shares.</li>
+      <li><strong>Electricity prices</strong>: NRG_PC_205 (Excluding VAT and recoverable levies) by consumption band.
+        If sector band data is missing, all-band prices are used; if unavailable, the default is €150/MWh.</li>
+      <li><strong>Latest mode</strong>: "Latest" uses the latest available year per sector (mixed-year view).
+        Sectors without required denominators are shown as N/A and excluded from ranking and aggregate %
+        calculations.</li>
     </ul>
   </div>
   </div>
@@ -821,7 +825,6 @@
     async function loadData() {
       const resp = await fetch('data_processed.json');
       DATA = await resp.json();
-      initControls();
       initControls();
       // Init with Tab 1
       switchTab(1);
@@ -885,7 +888,7 @@
       // Add "Latest" option
       const optLatest = document.createElement('option');
       optLatest.value = 'Latest';
-      optLatest.textContent = 'Latest (Mixed)';
+      optLatest.textContent = 'Latest (Mixed Years)';
       yearSelect.appendChild(optLatest);
 
       years.forEach(y => {
@@ -1018,38 +1021,36 @@
         return;
       }
 
-      // Get all available years for this country, sorted descending (latest first)
-      const years = Object.keys(countryData).sort().reverse();
-
       // Get the total sector name from metadata
       const TOTAL_SECTOR_NAME = (DATA.metadata && DATA.metadata.total_sector_name) || 'Total - all NACE activities';
+
+      // Latest mode uses the newest available data per sector (mixed-year view).
+      const years = Object.keys(countryData).sort().reverse();
+      if (years.length === 0) {
+        document.getElementById('barChart').innerHTML = '<div class="loading">No data available for this selection.</div>';
+        return;
+      }
 
       // Get Sensitivity Range %
       const sensPctVal = parseInt(document.getElementById('sensRange').value, 10) || 30;
       const sensFactor = sensPctVal / 100;
 
-      // Prepare sector data: find latest year with data for each sector
+      // Prepare sector data. In Latest mode, each sector uses its latest available year.
       const sectors = DATA.sectors
         .filter(s => s !== TOTAL_SECTOR_NAME)
         .map(s => {
-          // Find latest year with valid elec_tj
-          let sectorData = null;
-          let year = null;
+          let d = null;
+          let year = currentYear;
 
-          for (const y of years) {
-            // IF specific year selected, skip others
-            if (currentYear !== 'Latest' && y !== currentYear) continue;
-
-            if (countryData[y] && countryData[y][s] && countryData[y][s].elec_tj > 0) {
-              sectorData = countryData[y][s];
-              year = y;
-              break;
-            }
+          if (currentYear === 'Latest') {
+            year = years.find(y => countryData[y] && countryData[y][s] && (countryData[y][s].elec_tj || 0) > 0);
+            if (!year) return null;
+            d = countryData[year][s];
+          } else {
+            d = countryData[currentYear] ? countryData[currentYear][s] : null;
+            if (!d || d.elec_tj <= 0) return null;
           }
 
-          if (!sectorData) return null; // No data for this sector in any year
-
-          const d = sectorData;
           let basePrice = 0;
           let effectivePrice = 0;
 
@@ -1076,6 +1077,7 @@
           } else {
             denomMEur = d.va_meur || 0;
           }
+          const rankable = denomMEur > 0;
 
           // Special logic for Margin Impact
           // Margin = OS / Output
@@ -1098,22 +1100,24 @@
           const elecCostPctBase = d.output_meur > 0 ? ((costBaseMEur) / d.output_meur * 100) : null;
 
           if (currentView === 'margin_impact') {
-            pct = marginScenario; // The main bar
-            pctBase = marginBase; // The background "reference" bar
+            if (d.output_meur > 0) {
+              pct = marginScenario; // The main bar
+              pctBase = marginBase; // The background "reference" bar
+            }
           } else if (currentView === 'margin_sensitivity') {
             // Sensitivity logic for Margin:
             // Calc Margin at -X% price (Low Cost -> High Margin)
             // Calc Margin at +X% price (High Cost -> Low Margin)
 
-            const marginMinusX = d.output_meur > 0 ? ((osVal - (costBaseMEur * -sensFactor)) / d.output_meur * 100) : 0;
-            const marginPlusX = d.output_meur > 0 ? ((osVal - (costBaseMEur * sensFactor)) / d.output_meur * 100) : 0;
+            if (d.output_meur > 0) {
+              const marginMinusX = ((osVal - (costBaseMEur * -sensFactor)) / d.output_meur * 100);
+              const marginPlusX = ((osVal - (costBaseMEur * sensFactor)) / d.output_meur * 100);
 
-            pctBase = d.output_meur > 0 ? (osVal / d.output_meur * 100) : 0; // Base margin
-            pct = pctBase; // Correctly set main pct to Base for consistency
-
-            // Range
-            pctHigh = marginMinusX; // Numerically higher (better margin at -X% price)
-            pctLow = marginPlusX; // Numerically lower (worse margin at +X% price)
+              pctBase = osVal / d.output_meur * 100; // Base margin
+              pct = pctBase;
+              pctHigh = marginMinusX; // Numerically higher (better margin at -X% price)
+              pctLow = marginPlusX; // Numerically lower (worse margin at +X% price)
+            }
 
           } else if (currentView === 'sensitivity') {
             // Sensitivity View:
@@ -1130,8 +1134,8 @@
               pctBase = pct;
             }
           } else {
-            pct = denomMEur > 0 ? (costMEur / denomMEur * 100) : null;
-            pctBase = denomMEur > 0 ? (costBaseMEur / denomMEur * 100) : null;
+            pct = rankable ? (costMEur / denomMEur * 100) : null;
+            pctBase = rankable ? (costBaseMEur / denomMEur * 100) : null;
           }
 
           const deltaPP = (pct !== null && pctBase !== null) ? pct - pctBase : null;
@@ -1154,6 +1158,7 @@
             pctHigh, // New
             deltaPP,
             elecCostPctBase, // For consistent sorting between Step 2 and Step 3
+            rankable,
           };
         })
         .filter(s => s !== null) // Remove sectors with no data
@@ -1162,8 +1167,8 @@
           // This ensures Step 2 and Step 3 have the same ordering
           if (currentView === 'sensitivity' || currentView === 'margin_sensitivity') {
             // Use elecCostPctBase for consistent ordering between Step 2 and Step 3
-            const valA = a.elecCostPctBase !== null ? a.elecCostPctBase : -9999;
-            const valB = b.elecCostPctBase !== null ? b.elecCostPctBase : -9999;
+            const valA = (a.rankable && a.elecCostPctBase !== null) ? a.elecCostPctBase : -9999;
+            const valB = (b.rankable && b.elecCostPctBase !== null) ? b.elecCostPctBase : -9999;
 
             if (valA === -9999 && valB === -9999) return b.costBEur - a.costBEur;
             if (valA === -9999) return 1;
@@ -1171,22 +1176,26 @@
             return valB - valA; // Descending order (highest electricity cost % first)
           }
 
-          // Default sort by pct descending; N/A at the bottom
+          // Default sort by pct descending; non-rankable sectors at the bottom.
+          if (!a.rankable && !b.rankable) return b.costBEur - a.costBEur;
+          if (!a.rankable) return 1;
+          if (!b.rankable) return -1;
           if (a.pct === null && b.pct === null) return b.costBEur - a.costBEur;
           if (a.pct === null) return 1;
           if (b.pct === null) return -1;
           return b.pct - a.pct;
         });
 
-      // Calculate totals by summing up the latest sector data
-      let totalCost = sectors.reduce((acc, s) => acc + s.costBEur, 0);
-      let totalCostBase = sectors.reduce((acc, s) => acc + s.costBaseBEur, 0);
-      let totalDenom = sectors.reduce((acc, s) => acc + s.denomBEur, 0);
+      // Aggregate % metrics over rankable sectors only.
+      const rankableSectors = sectors.filter(s => s.rankable && s.pct !== null);
+      let totalCost = rankableSectors.reduce((acc, s) => acc + s.costBEur, 0);
+      let totalCostBase = rankableSectors.reduce((acc, s) => acc + s.costBaseBEur, 0);
+      let totalDenom = rankableSectors.reduce((acc, s) => acc + s.denomBEur, 0);
 
       const avgPct = totalDenom > 0 ? (totalCost / totalDenom * 100) : 0;
       const avgPctBase = totalDenom > 0 ? (totalCostBase / totalDenom * 100) : 0;
       // Top sector = first with valid pct
-      const topSector = sectors.find(s => s.pct !== null);
+      const topSector = rankableSectors.length > 0 ? rankableSectors[0] : null;
 
       const countryLabel = currentCountry.startsWith('European') ? 'EU-27' : currentCountry;
       let denomLabel = 'Value Added';
@@ -1194,14 +1203,25 @@
       if (currentView === 'os') denomLabel = (osType === 'gross' ? 'Gross' : 'Net') + ' Operating Surplus';
       if (currentView === 'margin_impact') denomLabel = 'Total Output (Margin View)';
       if (currentView === 'margin_sensitivity') denomLabel = 'Total Output (Margin View)';
+      const usedYears = [...new Set(sectors.map(s => s.year))].sort().reverse();
+      let yearLabel = currentYear;
+      if (currentYear === 'Latest') {
+        if (usedYears.length === 0) {
+          yearLabel = 'Latest';
+        } else if (usedYears.length === 1) {
+          yearLabel = usedYears[0];
+        } else {
+          yearLabel = `Latest (Mixed ${usedYears[0]}-${usedYears[usedYears.length - 1]})`;
+        }
+      }
 
 
       // Chart subtitle
-      let subText = `${countryLabel} • ${currentYear === 'Latest' ? 'Latest Available Data' : currentYear} • % of ${denomLabel} • Real Data ${scenarioPct > 0 ? '+' : ''}${scenarioPct}% Scenario`;
+      let subText = `${countryLabel} • ${yearLabel} • % of ${denomLabel} • Real Data ${scenarioPct > 0 ? '+' : ''}${scenarioPct}% Scenario`;
       if (currentView === 'margin_impact') {
-        subText = `${countryLabel} • ${currentYear} • Operating Surplus Margin • Scenario: ${scenarioPct > 0 ? '+' : ''}${scenarioPct}% Price`;
+        subText = `${countryLabel} • ${yearLabel} • Operating Surplus Margin • Scenario: ${scenarioPct > 0 ? '+' : ''}${scenarioPct}% Price`;
       } else if (currentView === 'margin_sensitivity') {
-        subText = `${countryLabel} • ${currentYear} • Operating Surplus Margin • Risk Range ±${sensPctVal}% Price`;
+        subText = `${countryLabel} • ${yearLabel} • Operating Surplus Margin • Risk Range ±${sensPctVal}% Price`;
       }
       document.getElementById('chartSubtitle').textContent = subText;
 
@@ -1338,13 +1358,15 @@
       const maxPct = maxPctOverride || (validPcts.length > 0 ? Math.max(...validPcts, 1) : 1);
       const barChart = document.getElementById('barChart');
       barChart.innerHTML = sectors.map(s => {
-        const hasPct = s.pct !== null;
+        const hasPct = s.rankable && s.pct !== null;
         let widthPct = hasPct ? Math.min(s.pct / maxPct * 100, 100) : 0;
         let widthBase = hasPct ? Math.min(s.pctBase / maxPct * 100, 100) : 0;
 
         // Sensitivity Visuals
         let sensitivityHtml = '';
-        let rowTooltip = `${s.name}\nBase: ${hasPct ? s.pct.toFixed(1) + '%' : 'N/A'}`; // Default tooltip
+        let rowTooltip = hasPct
+          ? `${s.name}\nBase: ${s.pct.toFixed(1)}%`
+          : `${s.name}\nN/A: missing denominator data for this view.`;
 
         if ((currentView === 'sensitivity' || currentView === 'margin_sensitivity') && hasPct && s.pctLow !== null && s.pctHigh !== null) {
           const leftLow = (s.pctLow / maxPct * 100);
@@ -1425,9 +1447,12 @@
       // Details table
       const detailsBody = document.getElementById('detailsBody');
       detailsBody.innerHTML = sectors.map(s => {
-        const hasPct = s.pct !== null;
+        const hasPct = s.rankable && s.pct !== null;
         const severity = hasPct ? (s.pct > 5 ? 'high' : s.pct > 2 ? 'medium' : 'low') : 'na';
-        const severityLabel = hasPct ? (s.pct > 5 ? 'High' : s.pct > 2 ? 'Medium' : 'Low') : 'N/A';
+        const severityLabel = hasPct ? (s.pct > 5 ? 'High' : s.pct > 2 ? 'Medium' : 'Low') : 'No denom';
+        const pctColor = hasPct
+          ? ((currentView === 'margin_impact' || currentView === 'margin_sensitivity') ? getMarginColor(s.pct) : getBarColor(s.pct))
+          : '';
         return `
       <tr>
         <td title="${s.name}">${truncateName(s.name, 45)}</td>
@@ -1437,7 +1462,7 @@
         <td class="right">${s.costBEur.toFixed(1)}</td>
         <td class="right">${s.denomBEur > 0 ? s.denomBEur.toFixed(0) : '—'}</td>
         <td class="right" style="color:var(--text-muted)">${hasPct ? s.pctBase.toFixed(2) + '%' : '—'}</td>
-        <td class="right" style="font-weight:600;color:${hasPct ? getBarColor(s.pct) : ''}">${hasPct ? s.pct.toFixed(2) + '%' : '—'}</td>
+        <td class="right" style="font-weight:600;color:${pctColor}">${hasPct ? s.pct.toFixed(2) + '%' : '—'}</td>
         <td class="right" style="color:${s.deltaPP !== null ? (s.deltaPP > 0 ? 'var(--red)' : s.deltaPP < 0 ? 'var(--green)' : 'var(--text-muted)') : ''}">
           ${s.deltaPP !== null ? (s.deltaPP > 0 ? '+' : '') + s.deltaPP.toFixed(2) : '—'}
         </td>
