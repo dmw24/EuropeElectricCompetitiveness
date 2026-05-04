@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Electricity Cost vs Value Added — EU Sector Explorer</title>
+  <title>Energy Cost vs Value Added — EU Sector Explorer</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -618,6 +618,358 @@
       backdrop-filter: blur(4px);
       max-width: 300px;
     }
+
+    /* Ember-inspired visual refresh */
+    :root {
+      --bg-primary: #f7f8f5;
+      --bg-secondary: #eef1ed;
+      --bg-card: #ffffff;
+      --bg-glass: #f1f3f0;
+      --border: #d9ded7;
+      --border-accent: #8a9488;
+      --text-primary: #172136;
+      --text-secondary: #465268;
+      --text-muted: #758072;
+      --accent: #6f7d70;
+      --accent-bright: #334235;
+      --accent-dim: #e7ebe6;
+      --green: #3f8f5b;
+      --green-dim: #e7f0e9;
+      --red: #d9564a;
+      --red-dim: #fae5e0;
+      --amber: #d8a22a;
+      --amber-dim: #f8edcf;
+      --cyan: #4d8994;
+      --shadow-sm: 0 1px 2px rgba(23, 33, 54, 0.06);
+      --shadow-md: 0 18px 50px rgba(23, 33, 54, 0.10);
+      --radius: 0;
+    }
+
+    body {
+      letter-spacing: 0;
+    }
+
+    body::before {
+      display: none;
+    }
+
+    .app {
+      max-width: 1480px;
+      padding: 26px 28px 52px;
+    }
+
+    .header {
+      min-height: 220px;
+      margin-bottom: 22px;
+      padding: 32px 8px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header::after,
+    body::before {
+      content: none !important;
+      display: none !important;
+    }
+
+    .hero-copy {
+      max-width: 920px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .header h1 {
+      font-size: clamp(40px, 5vw, 78px);
+      line-height: 0.96;
+      color: var(--text-primary);
+      background: none;
+      -webkit-text-fill-color: currentColor;
+      margin-bottom: 18px;
+      max-width: 840px;
+    }
+
+    .header p {
+      font-size: clamp(18px, 2vw, 25px);
+      line-height: 1.22;
+      color: var(--text-secondary);
+      max-width: 780px;
+      font-weight: 500;
+    }
+
+    .controls,
+    .tabs,
+    .chart-container,
+    .details-container,
+    .methodology {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+
+    .controls {
+      gap: 14px;
+      margin-bottom: 18px;
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .control-group {
+      gap: 8px;
+    }
+
+    .control-group label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.11em;
+    }
+
+    .control-group select,
+    .control-group input[type="number"] {
+      background: #fff;
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 12px 14px;
+      border-radius: 0;
+      min-width: 185px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .control-group select:focus,
+    .control-group input:focus {
+      box-shadow: 0 0 0 4px var(--accent-dim);
+    }
+
+    .scenario-btns,
+    .toggle-group {
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .scenario-btn,
+    .toggle-btn {
+      font-size: 13px;
+      font-weight: 800;
+      padding: 10px 15px;
+      border-radius: 0;
+      background: #fff;
+      color: var(--text-secondary);
+      transition: all 0.18s;
+    }
+
+    .scenario-btn:hover,
+    .toggle-btn:hover {
+      transform: none;
+    }
+
+    .scenario-btn.active,
+    .tab-btn.active {
+      background: var(--text-primary);
+      border-color: var(--text-primary);
+      color: #fff;
+      box-shadow: none;
+    }
+
+    .toggle-btn.active {
+      background: var(--text-primary);
+      border-color: var(--text-primary);
+      color: #fff;
+      box-shadow: none;
+    }
+
+    .tabs {
+      gap: 8px;
+      margin-bottom: 18px;
+      padding: 6px;
+      border-radius: 0;
+    }
+
+    .tab-btn {
+      color: var(--text-secondary);
+      padding: 13px 16px;
+      border-radius: 0;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .tab-btn:hover {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+
+    .explanation-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-left: 6px solid var(--text-primary);
+      border-radius: 0;
+      padding: 18px 22px;
+      margin-bottom: 18px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      box-shadow: none;
+    }
+
+    .explanation-title {
+      color: var(--text-primary);
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      background: #fff;
+      box-shadow: none;
+    }
+
+    .chart-container {
+      border-radius: 0;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: none;
+    }
+
+    .chart-title {
+      font-size: clamp(22px, 2vw, 30px);
+      font-weight: 800;
+      margin-bottom: 7px;
+      color: var(--text-primary);
+    }
+
+    .chart-subtitle {
+      font-size: 14px;
+      margin-bottom: 24px;
+      font-weight: 600;
+    }
+
+    .bar-chart {
+      gap: 12px;
+    }
+
+    .bar-row {
+      grid-template-columns: minmax(180px, 260px) 1fr 110px;
+      gap: 16px;
+    }
+
+    .bar-label {
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .bar-track {
+      height: 28px;
+      background: var(--bg-secondary);
+      border: 1px solid #e5ebe1;
+      border-radius: 0;
+    }
+
+    .bar-fill,
+    .bar-fill-base {
+      border-radius: 0;
+    }
+
+    .bar-value {
+      font-weight: 800;
+    }
+
+    .details-container,
+    .methodology {
+      border-radius: 0;
+      padding: 28px;
+    }
+
+    .details-table th {
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 12px;
+    }
+
+    .details-table td {
+      padding: 11px 12px;
+    }
+
+    .details-table tr:hover td {
+      background: #fbfcfa;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 0;
+      font-weight: 800;
+    }
+
+    .methodology {
+      margin-top: 28px;
+    }
+
+    .methodology h3 {
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+
+    .methodology strong {
+      color: var(--text-primary);
+    }
+
+    .sens-line {
+      background: rgba(23, 33, 54, 0.28);
+      box-shadow: 0 1px 3px rgba(23, 33, 54, 0.2);
+    }
+
+    .sens-marker {
+      box-shadow: 0 1px 3px rgba(23, 33, 54, 0.25);
+      border: 1px solid rgba(23, 33, 54, 0.2);
+    }
+
+    #custom-tooltip {
+      background: var(--text-primary);
+      border: 1px solid var(--text-primary);
+      border-radius: 0;
+      color: #fff;
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+
+    @media (max-width: 768px) {
+      .app {
+        padding: 18px 16px 36px;
+      }
+
+      .header {
+        min-height: 240px;
+      }
+
+      .header h1 {
+        font-size: 42px;
+      }
+
+      .bar-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+
+      .bar-label {
+        text-align: left;
+        font-size: 12px;
+      }
+
+      .controls {
+        align-items: stretch;
+      }
+    }
+
+    *,
+    *::before,
+    *::after {
+      border-radius: 0 !important;
+    }
+
+    body {
+      background: #f7f8f5 !important;
+    }
   </style>
 </head>
 
@@ -625,13 +977,12 @@
   <div class="app">
     <!-- Header -->
     <div class="header">
-      <h1>EU Industrial Energy Costs & Competitiveness</h1>
-      <p>Analyze the impact of electricity prices on the competitiveness of EU economic sectors.
-        Explore exposure relative to <strong>Revenue</strong>, test <strong>Price Sensitivity</strong>, and estimate
-        risks to <strong>Profit Margins</strong>.
-        <br><span style="font-size:13px; opacity:0.8;">Data source: Eurostat Physical Energy Flow Accounts (PEFA) and
-          National Accounts (NASA).</span>
-      </p>
+      <div class="hero-copy">
+        <h1>Industrial energy costs impact analysis</h1>
+        <p>Open sector data and policy-grade cost analysis for electricity, gas, and oil exposure across Europe.</p>
+        <p style="font-size:13px; opacity:0.78; margin-top:16px; max-width:620px;">Data source: Eurostat Physical Energy
+          Flow Accounts (PEFA) and National Accounts (NASA).</p>
+      </div>
     </div>
     <!-- Tabs -->
     <div class="tabs">
@@ -644,12 +995,21 @@
     <!-- Explanation -->
     <div class="explanation-box" id="explanationBox">
       <span class="explanation-title">Revenue View</span>
-      Electricity cost is shown as a percentage of Total Output (a proxy for Revenue). This gives a baseline of how much
-      revenue is spent on electricity.
+      Energy cost is shown as a percentage of Total Output (a proxy for Revenue). This gives a baseline of how much
+      revenue is spent on energy.
     </div>
 
     <!-- Controls -->
     <div class="controls">
+      <div class="control-group" id="ctrl-energy">
+        <label>Energy</label>
+        <div class="toggle-group">
+          <button class="toggle-btn active" id="energyElectricity" onclick="setEnergy('electricity')">Electricity</button>
+          <button class="toggle-btn" id="energyGas" onclick="setEnergy('gas')">Gas</button>
+          <button class="toggle-btn" id="energyOil" onclick="setEnergy('oil')">Oil</button>
+        </div>
+      </div>
+
       <div class="control-group" id="ctrl-metric">
         <label>Metric</label>
         <div class="toggle-group">
@@ -680,8 +1040,6 @@
         <button class="scenario-btn" id="osGross" onclick="setOsType('gross')">Gross</button>
       </div>
     </div>
-  </div>
-
   <!-- Controls -->
   <div class="controls">
     <div class="control-group" id="ctrl-country">
@@ -710,7 +1068,7 @@
 
   <!-- Bar chart -->
   <div class="chart-container">
-    <div class="chart-title" id="chartTitle">Electricity Cost as % of Gross Value Added by Sector</div>
+    <div class="chart-title" id="chartTitle">Energy Cost as % of Gross Value Added by Sector</div>
     <div class="chart-subtitle" id="chartSubtitle">Loading...</div>
     <div id="barChart" class="bar-chart">
       <div class="loading">
@@ -730,9 +1088,9 @@
         <tr>
           <th>Sector</th>
           <th style="font-size:11px; color:var(--text-muted); font-weight:600;">Year</th>
-          <th class="right">Price (Base)</th>
-          <th class="right">Electricity (TWh)</th>
-          <th class="right">Elec Cost (B€)</th>
+          <th class="right">Price (€/MWh)</th>
+          <th class="right" id="energyVolumeHeader">Energy (TWh)</th>
+          <th class="right" id="energyCostHeader">Energy Cost (B€)</th>
           <th class="right">Denominator (B€)</th>
           <th class="right">% of VA (Base)</th>
           <th class="right">% of VA (Scenario)</th>
@@ -747,12 +1105,18 @@
   <!-- Methodology -->
   <div class="methodology">
     <h3>Methodology & Assumptions</h3>
-    <p>This tool estimates electricity cost burden by combining Eurostat energy, macro, and price datasets with a
+    <p>This tool estimates electricity, gas, and oil cost burden by combining Eurostat energy, macro, and price datasets with a
       hybrid granular fallback approach:</p>
     <ul>
       <li><strong>Electricity consumption</strong>: ENV_AC_PEFASU ("Electrical energy", TJ) for A64 sectors, plus
         granular industry electricity from NRG_BAL_C for energy-intensive manufacturing splits. Conversion uses
         1 TJ = 277.778 MWh.</li>
+      <li><strong>Gas consumption</strong>: ENV_AC_PEFASU ("Natural gas (without bio)", TJ) for A64 sectors, plus
+        granular industry natural gas from NRG_BAL_C (SIEC G3000) where granular replacement sectors are used.</li>
+      <li><strong>Oil consumption</strong>: ENV_AC_PEFASU petroleum product flows (excluding liquid biofuels), plus
+        granular industry oil and petroleum products from NRG_BAL_C (SIEC O4000) where granular replacement sectors are
+        used. If detailed sector oil rows are unavailable but an aggregate row is available, the aggregate is shown as an
+        oil-only fallback to avoid understating oil exposure.</li>
       <li><strong>Hybrid sector construction</strong>: For replacement groups (for example basic metals), granular
         sectors are used when granular electricity exists for that country-year; otherwise parent A64 sectors are
         used as explicit fallback. Parent and granular rows are never shown simultaneously for the same group-year.</li>
@@ -761,6 +1125,12 @@
         parent shares.</li>
       <li><strong>Electricity prices</strong>: NRG_PC_205 (Excluding VAT and recoverable levies) by consumption band.
         If sector band data is missing, all-band prices are used; if unavailable, the default is €150/MWh.</li>
+      <li><strong>Gas prices</strong>: NRG_PC_203 (Excluding VAT and recoverable levies) by industrial consumption band.
+        If sector band data is missing, all-band prices are used; if unavailable, the default is €50/MWh.</li>
+      <li><strong>Oil prices</strong>: Fixed delivered oil-products proxy of €110/MWh, not a crude oil $/barrel price.
+        Cost is calculated as oil TJ × 277.778 MWh/TJ × €/MWh. As a reference, a $75/bbl crude commodity price is roughly
+        €40/MWh before refining, distribution, taxes, and product premia. No harmonized industrial oil product price
+        series is currently integrated.</li>
       <li><strong>Latest mode</strong>: "Latest" uses the latest available year per sector (mixed-year view).
         Sectors without required denominators are shown as N/A and excluded from ranking and aggregate %
         calculations.</li>
@@ -780,32 +1150,75 @@
     let scenarioPct = 0; // -30 to +30
     let currentView = 'output'; // 'va', 'output', 'os', 'margin_impact'
     let osType = 'net'; // 'net', 'gross'
+    let currentEnergy = 'electricity'; // 'electricity', 'gas', 'oil'
     let currentChartType = 'bar'; // 'bar', 'scatter'
     let scatterChartInstance = null;
     let currentTab = 1;
+
+    const ENERGY_CONFIG = {
+      electricity: {
+        label: 'Electricity',
+        volumeKey: 'elec_tj',
+        priceKey: 'price_eur_mwh',
+        defaultMetadataKey: 'default_elec_price_eur_mwh',
+        defaultPrice: 150,
+      },
+      gas: {
+        label: 'Gas',
+        volumeKey: 'gas_tj',
+        priceKey: 'gas_price_eur_mwh',
+        defaultMetadataKey: 'default_gas_price_eur_mwh',
+        defaultPrice: 50,
+      },
+      oil: {
+        label: 'Oil',
+        volumeKey: 'oil_tj',
+        priceKey: 'oil_price_eur_mwh',
+        defaultMetadataKey: 'default_oil_price_eur_mwh',
+        defaultPrice: 110,
+      },
+    };
+
+    function getEnergyConfig() {
+      return ENERGY_CONFIG[currentEnergy] || ENERGY_CONFIG.electricity;
+    }
+
+    function getEnergyLabel() {
+      return getEnergyConfig().label;
+    }
+
+    function getEnergyLabelLower() {
+      return getEnergyLabel().toLowerCase();
+    }
+
+    function fillEnergyTokens(text) {
+      return text
+        .replaceAll('{energy}', getEnergyLabel())
+        .replaceAll('{energy_lower}', getEnergyLabelLower());
+    }
 
     // ─── Tab Config ───
     const TAB_CONFIG = {
       1: {
         view: 'output',
         scenario: 0,
-        show: ['ctrl-country', 'ctrl-year'],
+        show: ['ctrl-country', 'ctrl-year', 'ctrl-energy'],
         hide: ['ctrl-metric', 'ctrl-scenario', 'ctrl-os-config', 'ctrl-sens-config'], // os-config handled by logic
         title: "Revenue View",
-        text: "This view shows electricity cost as a percentage of <strong>Total Output</strong>. Total Output is a close proxy for Revenue. This gives you a baseline: how much of the sector's top-line revenue is spent on electricity? <br><em>Note: Scenario is locked to Base (0%) in this view.</em>"
+        text: "This view shows {energy_lower} cost as a percentage of <strong>Total Output</strong>. Total Output is a close proxy for Revenue. This gives you a baseline: how much of the sector's top-line revenue is spent on {energy_lower}? <br><em>Note: Scenario is locked to Base (0%) in this view.</em>"
       },
       2: {
         view: 'sensitivity',
         scenario: 0,
-        show: ['ctrl-country', 'ctrl-year', 'ctrl-sens-config'],
+        show: ['ctrl-country', 'ctrl-year', 'ctrl-sens-config', 'ctrl-energy'],
         hide: ['ctrl-metric', 'ctrl-scenario'],
         title: "Price Sensitivity Range",
-        text: "This view shows how <strong>Variable Electricity Cost</strong> changes under ±30% price scenarios. <br>Middle Bar = Base Cost. <br>Green | = Low Cost (-30% Price). <br>Red | = High Cost (+30% Price)."
+        text: "This view shows how <strong>Variable {energy} Cost</strong> changes under ±30% price scenarios. <br>Middle Bar = Base Cost. <br>Green | = Low Cost (-30% Price). <br>Red | = High Cost (+30% Price)."
       },
       3: {
         view: 'margin_sensitivity',
         scenario: 0,
-        show: ['ctrl-country', 'ctrl-year', 'ctrl-sens-config'],
+        show: ['ctrl-country', 'ctrl-year', 'ctrl-sens-config', 'ctrl-energy'],
         hide: ['ctrl-metric', 'ctrl-scenario'],
         forceOsConfig: true,
         title: "Profit Risk Range",
@@ -814,7 +1227,7 @@
       4: {
         view: 'va', // Default, but user can change
         scenario: 0,
-        show: ['ctrl-country', 'ctrl-year', 'ctrl-scenario', 'ctrl-metric', 'ctrl-chart-type'],
+        show: ['ctrl-country', 'ctrl-year', 'ctrl-scenario', 'ctrl-metric', 'ctrl-chart-type', 'ctrl-energy'],
         hide: [],
         title: "Explore Mode",
         text: "Full control. Explore all metrics, scenarios, and chart types."
@@ -921,6 +1334,14 @@
       update();
     }
 
+    function setEnergy(energy) {
+      currentEnergy = energy;
+      document.getElementById('energyElectricity').classList.toggle('active', energy === 'electricity');
+      document.getElementById('energyGas').classList.toggle('active', energy === 'gas');
+      document.getElementById('energyOil').classList.toggle('active', energy === 'oil');
+      switchTab(currentTab);
+    }
+
     function setMetric(metric) {
       currentView = metric;
       document.getElementById('viewVA').classList.toggle('active', metric === 'va');
@@ -972,11 +1393,11 @@
 
       // Update Explanation
       const expBox = document.getElementById('explanationBox');
-      expBox.innerHTML = `<span class="explanation-title">${config.title}</span>${config.text}`;
+      expBox.innerHTML = `<span class="explanation-title">${config.title}</span>${fillEnergyTokens(config.text)}`;
 
       // Visibility
       // Show/Hide controls based on TAB_CONFIG
-      const allCtrls = ['ctrl-country', 'ctrl-year', 'ctrl-scenario', 'ctrl-metric', 'ctrl-os-config', 'ctrl-chart-type', 'ctrl-sens-config'];
+      const allCtrls = ['ctrl-country', 'ctrl-year', 'ctrl-scenario', 'ctrl-metric', 'ctrl-os-config', 'ctrl-chart-type', 'ctrl-sens-config', 'ctrl-energy'];
       allCtrls.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
@@ -1034,6 +1455,12 @@
       // Get Sensitivity Range %
       const sensPctVal = parseInt(document.getElementById('sensRange').value, 10) || 30;
       const sensFactor = sensPctVal / 100;
+      const energyConfig = getEnergyConfig();
+      const energyLabel = getEnergyLabel();
+      const energyLabelLower = getEnergyLabelLower();
+      const defaultEnergyPrice = (DATA.metadata && DATA.metadata[energyConfig.defaultMetadataKey]) || energyConfig.defaultPrice;
+      document.getElementById('energyVolumeHeader').textContent = `${energyLabel} (TWh)`;
+      document.getElementById('energyCostHeader').textContent = `${energyLabel} Cost (B€)`;
 
       // Prepare sector data. In Latest mode, each sector uses its latest available year.
       const sectors = DATA.sectors
@@ -1043,25 +1470,31 @@
           let year = currentYear;
 
           if (currentYear === 'Latest') {
-            year = years.find(y => countryData[y] && countryData[y][s] && (countryData[y][s].elec_tj || 0) > 0);
+            year = years.find(y => {
+              if (!countryData[y] || !countryData[y][s]) return false;
+              const energyTj = countryData[y][s][energyConfig.volumeKey] || 0;
+              return energyTj > 0;
+            });
             if (!year) return null;
             d = countryData[year][s];
           } else {
             d = countryData[currentYear] ? countryData[currentYear][s] : null;
-            if (!d || d.elec_tj <= 0) return null;
+            const energyTj = d ? (d[energyConfig.volumeKey] || 0) : 0;
+            if (!d || energyTj <= 0) return null;
           }
 
           let basePrice = 0;
           let effectivePrice = 0;
 
           // Determine base price
-          basePrice = d.price_eur_mwh || 150;
+          basePrice = d[energyConfig.priceKey] || defaultEnergyPrice;
           effectivePrice = basePrice * (1 + scenarioPct / 100);
 
-          const elecMWh = d.elec_tj * TJ_TO_MWH;
-          const elecTWh = elecMWh / 1e6;
-          const costMEur = elecMWh * effectivePrice / 1e6;
-          const costBaseMEur = elecMWh * basePrice / 1e6;
+          const energyTj = d[energyConfig.volumeKey] || 0;
+          const energyMWh = energyTj * TJ_TO_MWH;
+          const energyTWh = energyMWh / 1e6;
+          const costMEur = energyMWh * effectivePrice / 1e6;
+          const costBaseMEur = energyMWh * basePrice / 1e6;
 
           // Denominator depends on current view
           let denomMEur = 0;
@@ -1096,8 +1529,8 @@
           let pctLow = null;
           let pctHigh = null;
 
-          // Calculate electricity cost % for sorting (used across all views)
-          const elecCostPctBase = d.output_meur > 0 ? ((costBaseMEur) / d.output_meur * 100) : null;
+          // Calculate energy cost % for sorting (used across all views)
+          const energyCostPctBase = d.output_meur > 0 ? ((costBaseMEur) / d.output_meur * 100) : null;
 
           if (currentView === 'margin_impact') {
             if (d.output_meur > 0) {
@@ -1126,7 +1559,7 @@
             // High = Base * (1 + sensFactor)
             // Denom is Output
             denomMEur = d.output_meur || 0;
-            pct = elecCostPctBase;
+            pct = energyCostPctBase;
             // We want visuals for +/- X%
             if (pct !== null) {
               pctLow = pct * (1 - sensFactor);
@@ -1143,7 +1576,7 @@
           return {
             name: s,
             year,
-            elecTWh,
+            energyTWh,
             basePrice,
             effectivePrice,
             costBEur: costMEur / 1000,
@@ -1157,23 +1590,23 @@
             pctLow, // New
             pctHigh, // New
             deltaPP,
-            elecCostPctBase, // For consistent sorting between Step 2 and Step 3
+            energyCostPctBase, // For consistent sorting between Step 2 and Step 3
             rankable,
           };
         })
         .filter(s => s !== null) // Remove sectors with no data
         .sort((a, b) => {
-          // For both sensitivity and margin_sensitivity: Sort by electricity cost % of output
+          // For both sensitivity and margin_sensitivity: Sort by energy cost % of output
           // This ensures Step 2 and Step 3 have the same ordering
           if (currentView === 'sensitivity' || currentView === 'margin_sensitivity') {
-            // Use elecCostPctBase for consistent ordering between Step 2 and Step 3
-            const valA = (a.rankable && a.elecCostPctBase !== null) ? a.elecCostPctBase : -9999;
-            const valB = (b.rankable && b.elecCostPctBase !== null) ? b.elecCostPctBase : -9999;
+            // Use energyCostPctBase for consistent ordering between Step 2 and Step 3
+            const valA = (a.rankable && a.energyCostPctBase !== null) ? a.energyCostPctBase : -9999;
+            const valB = (b.rankable && b.energyCostPctBase !== null) ? b.energyCostPctBase : -9999;
 
             if (valA === -9999 && valB === -9999) return b.costBEur - a.costBEur;
             if (valA === -9999) return 1;
             if (valB === -9999) return -1;
-            return valB - valA; // Descending order (highest electricity cost % first)
+            return valB - valA; // Descending order (highest energy cost % first)
           }
 
           // Default sort by pct descending; non-rankable sectors at the bottom.
@@ -1226,13 +1659,13 @@
       document.getElementById('chartSubtitle').textContent = subText;
 
       // Update Chart Title Dynamic
-      let titleText = `Electricity Cost as % of ${denomLabel}`;
+      let titleText = `${energyLabel} Cost as % of ${denomLabel}`;
       if (currentView === 'margin_impact') {
         titleText = `Operating Surplus Margin (%) (Base vs ${scenarioPct}% Price Scenario)`;
       } else if (currentView === 'margin_sensitivity') {
         titleText = `Operating Surplus Margin (%) Range (Base, -${sensPctVal}% & +${sensPctVal}% Price Scenarios)`;
       } else if (currentView === 'sensitivity') {
-        titleText = `Electricity Cost (% of Output) Range (Base, -${sensPctVal}% & +${sensPctVal}% Price Scenarios)`;
+        titleText = `${energyLabel} Cost (% of Output) Range (Base, -${sensPctVal}% & +${sensPctVal}% Price Scenarios)`;
       }
       document.getElementById('chartTitle').textContent = titleText;
 
@@ -1259,7 +1692,7 @@
 
       // Prepare data for Chart.js
       // X: Denominator (Value Added / Output / OS) in B€
-      // Y: Electricity Cost %
+      // Y: Energy Cost %
       // R: Maybe Bubble size? Let's just do Scatter first.
 
       const dataPoints = sortedSectors
@@ -1279,7 +1712,7 @@
 
       // Color palette
       const colors = [
-        '#34d399', '#22d3ee', '#818cf8', '#a5b4fc', '#f472b6', '#fbbf24', '#f87171'
+        '#50c878', '#2e9fb1', '#172136', '#d8a22a', '#6d7a8f', '#7abf5a', '#d9564a'
       ];
 
       scatterChartInstance = new Chart(ctx, {
@@ -1309,10 +1742,10 @@
                   return `${truncateName(pt.name, 30)}: X=€${pt.x.toFixed(1)}B, Y=${pt.y.toFixed(2)}%`;
                 }
               },
-              backgroundColor: 'rgba(17, 24, 39, 0.9)',
-              titleColor: '#f1f5f9',
-              bodyColor: '#cbd5e1',
-              borderColor: 'rgba(255, 255, 255, 0.1)',
+              backgroundColor: '#172136',
+              titleColor: '#ffffff',
+              bodyColor: '#d9f4df',
+              borderColor: '#172136',
               borderWidth: 1
             }
           },
@@ -1323,26 +1756,26 @@
               title: {
                 display: true,
                 text: `${denomLabel} (B€)`,
-                color: '#94a3b8'
+                color: '#465268'
               },
               grid: {
-                color: 'rgba(255, 255, 255, 0.05)'
+                color: '#edf2e9'
               },
               ticks: {
-                color: '#94a3b8'
+                color: '#758072'
               }
             },
             y: {
               title: {
                 display: true,
-                text: 'Electricity Cost %',
-                color: '#94a3b8'
+                text: `${getEnergyLabel()} Cost %`,
+                color: '#465268'
               },
               grid: {
-                color: 'rgba(255, 255, 255, 0.05)'
+                color: '#edf2e9'
               },
               ticks: {
-                color: '#94a3b8',
+                color: '#758072',
                 callback: function (value) {
                   return value + '%';
                 }
@@ -1458,7 +1891,7 @@
         <td title="${s.name}">${truncateName(s.name, 45)}</td>
         <td style="color:var(--text-secondary); font-size:12px;">${s.year}</td>
         <td class="right" style="color:var(--text-muted)">€${s.basePrice.toFixed(1)}</td>
-        <td class="right">${s.elecTWh.toFixed(1)}</td>
+        <td class="right">${s.energyTWh.toFixed(1)}</td>
         <td class="right">${s.costBEur.toFixed(1)}</td>
         <td class="right">${s.denomBEur > 0 ? s.denomBEur.toFixed(0) : '—'}</td>
         <td class="right" style="color:var(--text-muted)">${hasPct ? s.pctBase.toFixed(2) + '%' : '—'}</td>
@@ -1473,21 +1906,21 @@
     }
 
     function getBarColor(pct) {
-      if (pct > 8) return '#ef4444';
-      if (pct > 5) return '#f97316';
-      if (pct > 3) return '#eab308';
-      if (pct > 1.5) return '#818cf8';
-      return '#34d399';
+      if (pct > 8) return '#d9564a';
+      if (pct > 5) return '#d9793c';
+      if (pct > 3) return '#d8a22a';
+      if (pct > 1.5) return '#2e9fb1';
+      return '#50c878';
     }
 
     function getMarginColor(pct) {
       // Higher margin = better = Green.
       // Lower margin = worse = Red.
-      if (pct < 0) return '#ef4444'; // Loss making
-      if (pct < 5) return '#f97316'; // Slim margin
-      if (pct < 10) return '#eab308';
-      if (pct < 20) return '#22d3ee';
-      return '#34d399'; // Healthy margin
+      if (pct < 0) return '#d9564a'; // Loss making
+      if (pct < 5) return '#d9793c'; // Slim margin
+      if (pct < 10) return '#d8a22a';
+      if (pct < 20) return '#2e9fb1';
+      return '#50c878'; // Healthy margin
     }
 
     function truncateName(str, n) {
